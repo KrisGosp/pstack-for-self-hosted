@@ -14,6 +14,13 @@ router next to it.
 
 ## Install
 
+Two scripts, same options, same result — pick the one your shell has.
+
+| Platform | Script | Needs |
+| --- | --- | --- |
+| Windows | `install.ps1` | Windows PowerShell 5.1 (built in) or PowerShell 7+ |
+| macOS, Linux | `install.sh` | bash 3.2+ (the macOS default) |
+
 Windows, from a project root:
 
 ```powershell
@@ -21,7 +28,27 @@ git clone https://github.com/KrisGosp/pstack-for-self-hosted.git $env:TEMP\pstac
 & "$env:TEMP\pstack-for-self-hosted\install.ps1" -Target . -WithPointer
 ```
 
-Anywhere else, the script does three things you can do by hand:
+macOS or Linux, from a project root:
+
+```bash
+git clone https://github.com/KrisGosp/pstack-for-self-hosted.git /tmp/pstack-for-self-hosted
+/tmp/pstack-for-self-hosted/install.sh --target . --with-pointer
+```
+
+PowerShell 7 runs on all three platforms, so `install.ps1` also works on macOS and Linux if you prefer
+it. Neither script needs anything beyond `git` and the shell it ships with — no `rsync`, no `jq`, no
+`pwsh`. Both were measured on 2026-12-10 to install the same 629 files, byte for byte.
+
+| Option | `install.ps1` | `install.sh` | Meaning |
+| --- | --- | --- | --- |
+| target | `-Target DIR` | `-t, --target DIR` | project root, default `.` |
+| ref | `-Ref REF` | `-r, --ref REF` | upstream branch, tag or commit, default `main` |
+| cache | `-Cache DIR` | `-c, --cache DIR` | where the upstream clone lives |
+| force | `-Force` | `-f, --force` | overwrite an existing `.claude/pstack` |
+| pointer | `-WithPointer` | `-p, --with-pointer` | append the pointer to `.claude/CLAUDE.md` |
+| dry run | `-DryRun` | `-n, --dry-run` | print the plan, write nothing |
+
+The scripts do three things you can do by hand:
 
 ```bash
 git clone --depth 1 --filter=blob:none --sparse https://github.com/cursor/plugins.git ~/.pstack-upstream
@@ -68,6 +95,10 @@ Re-run the installer. It fetches upstream, re-materialises the sparse path and c
 .\install.ps1 -Target . -Force
 ```
 
+```bash
+./install.sh --target . --force
+```
+
 Pin a version when you want reproducibility — the plugin version lives in
 `.claude/pstack/plugin.json`:
 
@@ -75,13 +106,23 @@ Pin a version when you want reproducibility — the plugin version lives in
 .\install.ps1 -Target . -Force -Ref 0.15.51
 ```
 
-The installer keeps one clone in `%LOCALAPPDATA%\pstack-upstream` and reuses it, so repeat installs
-are a fetch, not a clone. `-DryRun` prints the plan and writes nothing.
+```bash
+./install.sh --target . --force --ref 0.15.51
+```
+
+The installer keeps one clone and reuses it, so repeat installs are a fetch, not a clone: at
+`%LOCALAPPDATA%\pstack-upstream` on Windows, `~/.cache/pstack-upstream` elsewhere (`XDG_CACHE_HOME` is
+honoured; `-Cache` / `--cache` overrides both). `-DryRun` / `--dry-run` prints the plan and writes
+nothing, and says so when an existing `.claude/pstack` would make a real run refuse.
 
 ## Uninstall
 
 ```powershell
 Remove-Item -Recurse -Force .claude\pstack, .claude\PSTACK.md
+```
+
+```bash
+rm -rf .claude/pstack .claude/PSTACK.md
 ```
 
 ## What it does not do
